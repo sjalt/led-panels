@@ -16,6 +16,9 @@ esphome:
             id(rangers_opponent_logo_ready) = false;
             id(avalanche_opponent_logo_ready) = false;
             id(canadiens_opponent_logo_ready) = false;
+            id(sharks_opponent_logo_ready) = false;
+            id(canucks_opponent_logo_ready) = false;
+            id(penguins_opponent_logo_ready) = false;
             id(future_game_cycle_index) = 0;
             id(logos_refresh_force) = false;
         - script.execute: refresh_all_opponent_logos
@@ -98,6 +101,9 @@ substitutions:
   rangers_tracker_entity: sensor.nhl_new_york_rangers
   avalanche_tracker_entity: sensor.nhl_colorado_avalanche
   canadiens_tracker_entity: sensor.nhl_montreal_canadiens
+  sharks_tracker_entity: sensor.nhl_san_jose_sharks
+  canucks_tracker_entity: sensor.nhl_vancouver_canucks
+  penguins_tracker_entity: sensor.nhl_pittsburgh_penguins
 
   room_brightness_sensor: sensor.living_room_occupancy_illuminance
   future_game_cycle_interval: 15s
@@ -199,6 +205,18 @@ globals:
     type: bool
     restore_value: false
     initial_value: 'false'
+  - id: sharks_opponent_logo_ready
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: canucks_opponent_logo_ready
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: penguins_opponent_logo_ready
+    type: bool
+    restore_value: false
+    initial_value: 'false'
   - id: timbers_last_opponent_logo_url
     type: std::string
     restore_value: true
@@ -216,6 +234,18 @@ globals:
     restore_value: true
     initial_value: '""'
   - id: canadiens_last_opponent_logo_url
+    type: std::string
+    restore_value: true
+    initial_value: '""'
+  - id: sharks_last_opponent_logo_url
+    type: std::string
+    restore_value: true
+    initial_value: '""'
+  - id: canucks_last_opponent_logo_url
+    type: std::string
+    restore_value: true
+    initial_value: '""'
+  - id: penguins_last_opponent_logo_url
     type: std::string
     restore_value: true
     initial_value: '""'
@@ -269,6 +299,81 @@ image:
     id: canadiens_logo_image
     resize: 50x50
     type: RGB565
+  - platform: file
+    file: https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/sj.png
+    id: sharks_logo_image
+    resize: 50x50
+    type: RGB565
+  - platform: file
+    file: https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/van.png
+    id: canucks_logo_image
+    resize: 50x50
+    type: RGB565
+  - platform: file
+    file: https://a.espncdn.com/i/teamlogos/nhl/500/scoreboard/pit.png
+    id: penguins_logo_image
+    resize: 50x50
+    type: RGB565
+  - platform: online_image
+    id: sharks_opponent_logo_image
+    url: https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png
+    format: PNG
+    resize: 50x50
+    transparency: alpha_channel
+    type: RGB565
+    on_download_finished:
+      then:
+        - lambda: |-
+            if (!id(sharks_opponent_logo_ready)) {
+              id(sharks_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "San Jose Sharks") id(update_displayed_values).execute();
+  - platform: online_image
+    id: canucks_opponent_logo_image
+    url: https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png
+    format: PNG
+    resize: 50x50
+    transparency: alpha_channel
+    type: RGB565
+    on_download_finished:
+      then:
+        - lambda: |-
+            if (!id(canucks_opponent_logo_ready)) {
+              id(canucks_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "Vancouver Canucks") id(update_displayed_values).execute();
+  - platform: online_image
+    id: penguins_opponent_logo_image
+    url: https://a.espncdn.com/i/teamlogos/leagues/500/nhl.png
+    format: PNG
+    resize: 50x50
+    transparency: alpha_channel
+    type: RGB565
+    on_download_finished:
+      then:
+        - lambda: |-
+            if (!id(penguins_opponent_logo_ready)) {
+              id(penguins_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "Pittsburgh Penguins") id(update_displayed_values).execute();
   - platform: file
     file: /config/esphome/logos/blank.png
     id: blank_logo_image
@@ -765,6 +870,245 @@ text_sensor:
             - lambda: 'return id(displayed_opponent_score) != x;'
         then:
           - script.execute: update_displayed_values
+  - platform: homeassistant
+    id: sharks_state
+    entity_id: ${sharks_tracker_entity}
+    on_value:
+      if:
+        condition:
+          or:
+            - lambda: 'return id(selected_team) == "San Jose Sharks";'
+            - lambda: 'return id(selected_team) == "Auto";'
+        then:
+          - script.execute: auto_team_select
+          - script.execute: update_displayed_values
+
+  - platform: homeassistant
+    id: sharks_season
+    entity_id: ${sharks_tracker_entity}
+    attribute: season
+
+  - platform: homeassistant
+    id: sharks_logo
+    entity_id: ${sharks_tracker_entity}
+    attribute: ${team_logo_attribute}
+
+  - platform: homeassistant
+    id: sharks_opponent_logo
+    entity_id: ${sharks_tracker_entity}
+    attribute: ${opponent_logo_attribute}
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return !x.empty() && x != id(sharks_last_opponent_logo_url);'
+            then:
+              - lambda: id(sharks_last_opponent_logo_url) = x;
+              - online_image.set_url:
+                  id: sharks_opponent_logo_image
+                  url: !lambda 'return x;'
+              - component.update: sharks_opponent_logo_image
+
+  - platform: homeassistant
+    id: sharks_team_colors
+    entity_id: ${sharks_tracker_entity}
+    attribute: ${team_colors_attribute}
+
+  - platform: homeassistant
+    id: sharks_opponent_colors
+    entity_id: ${sharks_tracker_entity}
+    attribute: ${opponent_colors_attribute}
+
+  - platform: homeassistant
+    id: sharks_next_game_datetime
+    entity_id: ${sharks_tracker_entity}
+    attribute: ${next_game_datetime_attribute}
+
+  - platform: homeassistant
+    id: sharks_team_score
+    entity_id: ${sharks_tracker_entity}
+    attribute: ${team_score_attribute}
+    on_value:
+      if:
+        condition:
+          and:
+            - lambda: 'return id(selected_team) == "San Jose Sharks" || (id(selected_team) == "Auto" && id(displayed_team) == "San Jose Sharks");'
+            - lambda: 'return id(displayed_team_score) != x;'
+        then:
+          - script.execute: update_displayed_values
+
+  - platform: homeassistant
+    id: sharks_opponent_score
+    entity_id: ${sharks_tracker_entity}
+    attribute: ${opponent_score_attribute}
+    on_value:
+      if:
+        condition:
+          and:
+            - lambda: 'return id(selected_team) == "San Jose Sharks" || (id(selected_team) == "Auto" && id(displayed_team) == "San Jose Sharks");'
+            - lambda: 'return id(displayed_opponent_score) != x;'
+        then:
+          - script.execute: update_displayed_values
+
+  - platform: homeassistant
+    id: canucks_state
+    entity_id: ${canucks_tracker_entity}
+    on_value:
+      if:
+        condition:
+          or:
+            - lambda: 'return id(selected_team) == "Vancouver Canucks";'
+            - lambda: 'return id(selected_team) == "Auto";'
+        then:
+          - script.execute: auto_team_select
+          - script.execute: update_displayed_values
+
+  - platform: homeassistant
+    id: canucks_season
+    entity_id: ${canucks_tracker_entity}
+    attribute: season
+
+  - platform: homeassistant
+    id: canucks_logo
+    entity_id: ${canucks_tracker_entity}
+    attribute: ${team_logo_attribute}
+
+  - platform: homeassistant
+    id: canucks_opponent_logo
+    entity_id: ${canucks_tracker_entity}
+    attribute: ${opponent_logo_attribute}
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return !x.empty() && x != id(canucks_last_opponent_logo_url);'
+            then:
+              - lambda: id(canucks_last_opponent_logo_url) = x;
+              - online_image.set_url:
+                  id: canucks_opponent_logo_image
+                  url: !lambda 'return x;'
+              - component.update: canucks_opponent_logo_image
+
+  - platform: homeassistant
+    id: canucks_team_colors
+    entity_id: ${canucks_tracker_entity}
+    attribute: ${team_colors_attribute}
+
+  - platform: homeassistant
+    id: canucks_opponent_colors
+    entity_id: ${canucks_tracker_entity}
+    attribute: ${opponent_colors_attribute}
+
+  - platform: homeassistant
+    id: canucks_next_game_datetime
+    entity_id: ${canucks_tracker_entity}
+    attribute: ${next_game_datetime_attribute}
+
+  - platform: homeassistant
+    id: canucks_team_score
+    entity_id: ${canucks_tracker_entity}
+    attribute: ${team_score_attribute}
+    on_value:
+      if:
+        condition:
+          and:
+            - lambda: 'return id(selected_team) == "Vancouver Canucks" || (id(selected_team) == "Auto" && id(displayed_team) == "Vancouver Canucks");'
+            - lambda: 'return id(displayed_team_score) != x;'
+        then:
+          - script.execute: update_displayed_values
+
+  - platform: homeassistant
+    id: canucks_opponent_score
+    entity_id: ${canucks_tracker_entity}
+    attribute: ${opponent_score_attribute}
+    on_value:
+      if:
+        condition:
+          and:
+            - lambda: 'return id(selected_team) == "Vancouver Canucks" || (id(selected_team) == "Auto" && id(displayed_team) == "Vancouver Canucks");'
+            - lambda: 'return id(displayed_opponent_score) != x;'
+        then:
+          - script.execute: update_displayed_values
+
+  - platform: homeassistant
+    id: penguins_state
+    entity_id: ${penguins_tracker_entity}
+    on_value:
+      if:
+        condition:
+          or:
+            - lambda: 'return id(selected_team) == "Pittsburgh Penguins";'
+            - lambda: 'return id(selected_team) == "Auto";'
+        then:
+          - script.execute: auto_team_select
+          - script.execute: update_displayed_values
+
+  - platform: homeassistant
+    id: penguins_season
+    entity_id: ${penguins_tracker_entity}
+    attribute: season
+
+  - platform: homeassistant
+    id: penguins_logo
+    entity_id: ${penguins_tracker_entity}
+    attribute: ${team_logo_attribute}
+
+  - platform: homeassistant
+    id: penguins_opponent_logo
+    entity_id: ${penguins_tracker_entity}
+    attribute: ${opponent_logo_attribute}
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return !x.empty() && x != id(penguins_last_opponent_logo_url);'
+            then:
+              - lambda: id(penguins_last_opponent_logo_url) = x;
+              - online_image.set_url:
+                  id: penguins_opponent_logo_image
+                  url: !lambda 'return x;'
+              - component.update: penguins_opponent_logo_image
+
+  - platform: homeassistant
+    id: penguins_team_colors
+    entity_id: ${penguins_tracker_entity}
+    attribute: ${team_colors_attribute}
+
+  - platform: homeassistant
+    id: penguins_opponent_colors
+    entity_id: ${penguins_tracker_entity}
+    attribute: ${opponent_colors_attribute}
+
+  - platform: homeassistant
+    id: penguins_next_game_datetime
+    entity_id: ${penguins_tracker_entity}
+    attribute: ${next_game_datetime_attribute}
+
+  - platform: homeassistant
+    id: penguins_team_score
+    entity_id: ${penguins_tracker_entity}
+    attribute: ${team_score_attribute}
+    on_value:
+      if:
+        condition:
+          and:
+            - lambda: 'return id(selected_team) == "Pittsburgh Penguins" || (id(selected_team) == "Auto" && id(displayed_team) == "Pittsburgh Penguins");'
+            - lambda: 'return id(displayed_team_score) != x;'
+        then:
+          - script.execute: update_displayed_values
+
+  - platform: homeassistant
+    id: penguins_opponent_score
+    entity_id: ${penguins_tracker_entity}
+    attribute: ${opponent_score_attribute}
+    on_value:
+      if:
+        condition:
+          and:
+            - lambda: 'return id(selected_team) == "Pittsburgh Penguins" || (id(selected_team) == "Auto" && id(displayed_team) == "Pittsburgh Penguins");'
+            - lambda: 'return id(displayed_opponent_score) != x;'
+        then:
+          - script.execute: update_displayed_values
 
   # create template sensors to display the current logo and score on the scoreboard
   - platform: template
@@ -800,7 +1144,10 @@ text_sensor:
         ", hurricanes=" + id(hurricanes_state).state +
         ", rangers=" + id(rangers_state).state +
         ", avalanche=" + id(avalanche_state).state +
-        ", canadiens=" + id(canadiens_state).state
+        ", canadiens=" + id(canadiens_state).state +
+        ", sharks=" + id(sharks_state).state +
+        ", canucks=" + id(canucks_state).state +
+        ", penguins=" + id(penguins_state).state
       };
 
 select:
@@ -817,6 +1164,9 @@ select:
       - "New York Rangers"
       - "Colorado Avalanche"
       - "Montreal Canadiens"
+      - "San Jose Sharks"
+      - "Vancouver Canucks"
+      - "Pittsburgh Penguins"
       - "None"
     set_action:
       - lambda: |-
@@ -919,6 +1269,24 @@ script:
             id(logos_boot_refresh_pending_count) += 1;
           }
 
+          id(sharks_opponent_logo_ready) = true;
+          if (!id(sharks_opponent_logo).state.empty() && should_refresh(id(sharks_opponent_logo).state, id(sharks_last_opponent_logo_url))) {
+            id(sharks_opponent_logo_ready) = false;
+            id(logos_boot_refresh_pending_count) += 1;
+          }
+
+          id(canucks_opponent_logo_ready) = true;
+          if (!id(canucks_opponent_logo).state.empty() && should_refresh(id(canucks_opponent_logo).state, id(canucks_last_opponent_logo_url))) {
+            id(canucks_opponent_logo_ready) = false;
+            id(logos_boot_refresh_pending_count) += 1;
+          }
+
+          id(penguins_opponent_logo_ready) = true;
+          if (!id(penguins_opponent_logo).state.empty() && should_refresh(id(penguins_opponent_logo).state, id(penguins_last_opponent_logo_url))) {
+            id(penguins_opponent_logo_ready) = false;
+            id(logos_boot_refresh_pending_count) += 1;
+          }
+
           ESP_LOGD("logo_refresh", "Refreshing opponent logos. pending=%d force_refresh=%d", id(logos_boot_refresh_pending_count), force_refresh ? 1 : 0);
 
       - if:
@@ -978,6 +1346,39 @@ script:
 
       - if:
           condition:
+            lambda: 'return !id(sharks_opponent_logo).state.empty() && (id(logos_refresh_force) || id(sharks_opponent_logo).state != id(sharks_last_opponent_logo_url));'
+          then:
+            - lambda: |-
+                id(sharks_last_opponent_logo_url) = id(sharks_opponent_logo).state;
+            - online_image.set_url:
+                id: sharks_opponent_logo_image
+                url: !lambda 'return id(sharks_opponent_logo).state;'
+            - component.update: sharks_opponent_logo_image
+
+      - if:
+          condition:
+            lambda: 'return !id(canucks_opponent_logo).state.empty() && (id(logos_refresh_force) || id(canucks_opponent_logo).state != id(canucks_last_opponent_logo_url));'
+          then:
+            - lambda: |-
+                id(canucks_last_opponent_logo_url) = id(canucks_opponent_logo).state;
+            - online_image.set_url:
+                id: canucks_opponent_logo_image
+                url: !lambda 'return id(canucks_opponent_logo).state;'
+            - component.update: canucks_opponent_logo_image
+
+      - if:
+          condition:
+            lambda: 'return !id(penguins_opponent_logo).state.empty() && (id(logos_refresh_force) || id(penguins_opponent_logo).state != id(penguins_last_opponent_logo_url));'
+          then:
+            - lambda: |-
+                id(penguins_last_opponent_logo_url) = id(penguins_opponent_logo).state;
+            - online_image.set_url:
+                id: penguins_opponent_logo_image
+                url: !lambda 'return id(penguins_opponent_logo).state;'
+            - component.update: penguins_opponent_logo_image
+
+      - if:
+          condition:
             lambda: 'return id(logos_boot_refresh_pending_count) == 0;'
           then:
             - lambda: |-
@@ -988,22 +1389,28 @@ script:
     mode: restart
     then:
       - lambda: |-
-          std::string team_names[5] = {
+          std::string team_names[8] = {
             "Portland Timbers",
             "Carolina Hurricanes",
             "New York Rangers",
             "Colorado Avalanche",
-            "Montreal Canadiens"
+            "Montreal Canadiens",
+            "San Jose Sharks",
+            "Vancouver Canucks",
+            "Pittsburgh Penguins"
           };
-          std::string next_game_datetimes[5] = {
+          std::string next_game_datetimes[8] = {
             id(timbers_next_game_datetime).state,
             id(hurricanes_next_game_datetime).state,
             id(rangers_next_game_datetime).state,
             id(avalanche_next_game_datetime).state,
-            id(canadiens_next_game_datetime).state
+            id(canadiens_next_game_datetime).state,
+            id(sharks_next_game_datetime).state,
+            id(canucks_next_game_datetime).state,
+            id(penguins_next_game_datetime).state
           };
 
-          int ordered_indices[5] = {0, 1, 2, 3, 4};
+          int ordered_indices[8] = {0, 1, 2, 3, 4, 5, 6, 7};
           int count = 0;
 
           for (int i = 0; i < 5; i++) {
@@ -1080,6 +1487,12 @@ script:
                   selected_team_name = "Colorado Avalanche";
                 } else if (id(canadiens_state).state == "IN" && id(canadiens_season).state == "post-season") {
                   selected_team_name = "Montreal Canadiens";
+                } else if (id(sharks_state).state == "IN" && id(sharks_season).state == "post-season") {
+                  selected_team_name = "San Jose Sharks";
+                } else if (id(canucks_state).state == "IN" && id(canucks_season).state == "post-season") {
+                  selected_team_name = "Vancouver Canucks";
+                } else if (id(penguins_state).state == "IN" && id(penguins_season).state == "post-season") {
+                  selected_team_name = "Pittsburgh Penguins";
                 }
 
                 // if no team is currently in a postseason game, check for any team currently in a game
@@ -1094,6 +1507,12 @@ script:
                     selected_team_name = "Colorado Avalanche";
                   } else if (id(canadiens_state).state == "IN") {
                     selected_team_name = "Montreal Canadiens";
+                  } else if (id(sharks_state).state == "IN") {
+                    selected_team_name = "San Jose Sharks";
+                  } else if (id(canucks_state).state == "IN") {
+                    selected_team_name = "Vancouver Canucks";
+                  } else if (id(penguins_state).state == "IN") {
+                    selected_team_name = "Pittsburgh Penguins";
                   }
                 }
                 
@@ -1133,6 +1552,24 @@ script:
                       if (next_game_datetime.empty() || id(canadiens_next_game_datetime).state < next_game_datetime) {
                         next_game_team = "Montreal Canadiens";
                         next_game_datetime = id(canadiens_next_game_datetime).state;
+                      }
+                    }
+                    if (!id(sharks_next_game_datetime).state.empty()) {
+                      if (next_game_datetime.empty() || id(sharks_next_game_datetime).state < next_game_datetime) {
+                        next_game_team = "San Jose Sharks";
+                        next_game_datetime = id(sharks_next_game_datetime).state;
+                      }
+                    }
+                    if (!id(canucks_next_game_datetime).state.empty()) {
+                      if (next_game_datetime.empty() || id(canucks_next_game_datetime).state < next_game_datetime) {
+                        next_game_team = "Vancouver Canucks";
+                        next_game_datetime = id(canucks_next_game_datetime).state;
+                      }
+                    }
+                    if (!id(penguins_next_game_datetime).state.empty()) {
+                      if (next_game_datetime.empty() || id(penguins_next_game_datetime).state < next_game_datetime) {
+                        next_game_team = "Pittsburgh Penguins";
+                        next_game_datetime = id(penguins_next_game_datetime).state;
                       }
                     }
 
@@ -1267,6 +1704,36 @@ script:
             id(displayed_next_game_datetime) = id(canadiens_next_game_datetime).state;
             id(displayed_team_score) = id(canadiens_team_score).state;
             id(displayed_opponent_score) = id(canadiens_opponent_score).state;
+          } else if (id(displayed_team) == "San Jose Sharks") {
+            id(displayed_state) = id(sharks_state).state;
+            id(displayed_season) = id(sharks_season).state;
+            id(displayed_logo) = id(sharks_logo).state;
+            id(displayed_opponent_logo) = id(sharks_opponent_logo).state;
+            id(displayed_team_colors) = id(sharks_team_colors).state;
+            id(displayed_opponent_colors) = id(sharks_opponent_colors).state;
+            id(displayed_next_game_datetime) = id(sharks_next_game_datetime).state;
+            id(displayed_team_score) = id(sharks_team_score).state;
+            id(displayed_opponent_score) = id(sharks_opponent_score).state;
+          } else if (id(displayed_team) == "Vancouver Canucks") {
+            id(displayed_state) = id(canucks_state).state;
+            id(displayed_season) = id(canucks_season).state;
+            id(displayed_logo) = id(canucks_logo).state;
+            id(displayed_opponent_logo) = id(canucks_opponent_logo).state;
+            id(displayed_team_colors) = id(canucks_team_colors).state;
+            id(displayed_opponent_colors) = id(canucks_opponent_colors).state;
+            id(displayed_next_game_datetime) = id(canucks_next_game_datetime).state;
+            id(displayed_team_score) = id(canucks_team_score).state;
+            id(displayed_opponent_score) = id(canucks_opponent_score).state;
+          } else if (id(displayed_team) == "Pittsburgh Penguins") {
+            id(displayed_state) = id(penguins_state).state;
+            id(displayed_season) = id(penguins_season).state;
+            id(displayed_logo) = id(penguins_logo).state;
+            id(displayed_opponent_logo) = id(penguins_opponent_logo).state;
+            id(displayed_team_colors) = id(penguins_team_colors).state;
+            id(displayed_opponent_colors) = id(penguins_opponent_colors).state;
+            id(displayed_next_game_datetime) = id(penguins_next_game_datetime).state;
+            id(displayed_team_score) = id(penguins_team_score).state;
+            id(displayed_opponent_score) = id(penguins_opponent_score).state;
           } else {
             // if no team is selected, clear the displayed values
             id(displayed_state) = "";
@@ -1307,7 +1774,7 @@ script:
             }
           }
 
-          ESP_LOGD("state_debug", "selected=%s displayed=%s displayed_state=%s raw_states={T:%s H:%s R:%s A:%s C:%s}",
+          ESP_LOGD("state_debug", "selected=%s displayed=%s displayed_state=%s raw_states={T:%s H:%s R:%s A:%s C:%s SJ:%s V:%s P:%s}",
                    id(selected_team).c_str(),
                    id(displayed_team).c_str(),
                    id(displayed_state).c_str(),
@@ -1315,7 +1782,10 @@ script:
                    id(hurricanes_state).state.c_str(),
                    id(rangers_state).state.c_str(),
                    id(avalanche_state).state.c_str(),
-                   id(canadiens_state).state.c_str());
+                   id(canadiens_state).state.c_str(),
+                   id(sharks_state).state.c_str(),
+                   id(canucks_state).state.c_str(),
+                   id(penguins_state).state.c_str());
 
           id(displayed_team_sensor).publish_state(id(displayed_team));
           id(displayed_score).publish_state(id(displayed_team_score) + " - " + id(displayed_opponent_score));
@@ -1488,6 +1958,15 @@ script:
           } else if (id(displayed_team) == "Montreal Canadiens") {
             id(led_panel_display).image(0, 0, id(canadiens_logo_image));
             id(led_panel_display).image(id(led_panel_display).get_width() - 50, 0, id(canadiens_opponent_logo_image));
+          } else if (id(displayed_team) == "San Jose Sharks") {
+            id(led_panel_display).image(0, 0, id(sharks_logo_image));
+            id(led_panel_display).image(id(led_panel_display).get_width() - 50, 0, id(sharks_opponent_logo_image));
+          } else if (id(displayed_team) == "Vancouver Canucks") {
+            id(led_panel_display).image(0, 0, id(canucks_logo_image));
+            id(led_panel_display).image(id(led_panel_display).get_width() - 50, 0, id(canucks_opponent_logo_image));
+          } else if (id(displayed_team) == "Pittsburgh Penguins") {
+            id(led_panel_display).image(0, 0, id(penguins_logo_image));
+            id(led_panel_display).image(id(led_panel_display).get_width() - 50, 0, id(penguins_opponent_logo_image));
           } else {
             id(led_panel_display).image(0, 0, id(blank_logo_image));
             id(led_panel_display).image(id(led_panel_display).get_width() - 50, 0, id(blank_logo_image));
