@@ -29,10 +29,20 @@ class WeActEpaper : public display::Display {
   void update() override {
     std::memset(this->buffer_, 0xFF, sizeof(this->buffer_));
     this->do_update_();
-    this->panel_.writeImageForFullRefresh(this->buffer_, 0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
-    this->panel_.refresh(false);
-    this->panel_.writeImageAgain(this->buffer_, 0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
-    this->panel_.hibernate();
+
+    // Ghosting builds up under fast partial updates, so force a flashing full refresh periodically.
+    const bool full_refresh = (this->update_count_++ % FULL_REFRESH_EVERY) == 0;
+    if (full_refresh) {
+      this->panel_.writeImageForFullRefresh(this->buffer_, 0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+      this->panel_.refresh(false);
+      this->panel_.writeImageAgain(this->buffer_, 0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+    } else {
+      this->panel_.writeImage(this->buffer_, 0, 0, NATIVE_WIDTH, NATIVE_HEIGHT);
+      this->panel_.refresh(true);
+    }
+    // powerOff() keeps the controller's image RAM intact, unlike hibernate() which forces a full
+    // reset (and thus a flashing full refresh) on every subsequent update.
+    this->panel_.powerOff();
   }
 
   void draw_pixel_at(int x, int y, Color color) override {
@@ -60,6 +70,7 @@ class WeActEpaper : public display::Display {
   static constexpr int NATIVE_HEIGHT = 416;
   static constexpr int DISPLAY_WIDTH = 416;
   static constexpr int DISPLAY_HEIGHT = 240;
+  static constexpr uint32_t FULL_REFRESH_EVERY = 10;
 
   int get_width_internal() override { return DISPLAY_WIDTH; }
   int get_height_internal() override { return DISPLAY_HEIGHT; }
@@ -67,6 +78,7 @@ class WeActEpaper : public display::Display {
   int clk_pin_;
   int mosi_pin_;
   int cs_pin_;
+  uint32_t update_count_{0};
   uint8_t buffer_[NATIVE_WIDTH / 8 * NATIVE_HEIGHT]{};
   GxEPD2_370_GDEY037T03 panel_;
 };
