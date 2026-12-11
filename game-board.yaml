@@ -43,7 +43,7 @@ api:
 ota:
   - platform: esphome
     encryption:
-      allow_plaintext_upload: true
+      # allow_plaintext_upload: true
       
 wifi:
   ssid: !secret wifi_ssid
@@ -327,9 +327,27 @@ image:
     resize: 50x50
     transparency: alpha_channel
     type: RGB565
+    on_download_started:
+      then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Starting Sharks opponent logo download: %s", id(sharks_opponent_logo).state.c_str());'
     on_download_finished:
       then:
         - lambda: |-
+            if (!id(sharks_opponent_logo_ready)) {
+              id(sharks_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "San Jose Sharks") id(update_displayed_values).execute();
+        - lambda: 'ESP_LOGI("opponent_logo", "Sharks opponent logo loaded: %s", id(sharks_opponent_logo).state.c_str());'
+    on_error:
+      then:
+        - lambda: |-
+            ESP_LOGE("opponent_logo", "Sharks opponent logo download/decode failed: %s", id(sharks_opponent_logo).state.c_str());
             if (!id(sharks_opponent_logo_ready)) {
               id(sharks_opponent_logo_ready) = true;
               id(logos_boot_refresh_completed_count) += 1;
@@ -347,9 +365,27 @@ image:
     resize: 50x50
     transparency: alpha_channel
     type: RGB565
+    on_download_started:
+      then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Starting Canucks opponent logo download: %s", id(canucks_opponent_logo).state.c_str());'
     on_download_finished:
       then:
         - lambda: |-
+            if (!id(canucks_opponent_logo_ready)) {
+              id(canucks_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "Vancouver Canucks") id(update_displayed_values).execute();
+        - lambda: 'ESP_LOGI("opponent_logo", "Canucks opponent logo loaded: %s", id(canucks_opponent_logo).state.c_str());'
+    on_error:
+      then:
+        - lambda: |-
+            ESP_LOGE("opponent_logo", "Canucks opponent logo download/decode failed: %s", id(canucks_opponent_logo).state.c_str());
             if (!id(canucks_opponent_logo_ready)) {
               id(canucks_opponent_logo_ready) = true;
               id(logos_boot_refresh_completed_count) += 1;
@@ -367,9 +403,27 @@ image:
     resize: 50x50
     transparency: alpha_channel
     type: RGB565
+    on_download_started:
+      then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Starting Penguins opponent logo download: %s", id(penguins_opponent_logo).state.c_str());'
     on_download_finished:
       then:
         - lambda: |-
+            if (!id(penguins_opponent_logo_ready)) {
+              id(penguins_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "Pittsburgh Penguins") id(update_displayed_values).execute();
+        - lambda: 'ESP_LOGI("opponent_logo", "Penguins opponent logo loaded: %s", id(penguins_opponent_logo).state.c_str());'
+    on_error:
+      then:
+        - lambda: |-
+            ESP_LOGE("opponent_logo", "Penguins opponent logo download/decode failed: %s", id(penguins_opponent_logo).state.c_str());
             if (!id(penguins_opponent_logo_ready)) {
               id(penguins_opponent_logo_ready) = true;
               id(logos_boot_refresh_completed_count) += 1;
@@ -398,8 +452,26 @@ image:
     resize: 50x50
     transparency: alpha_channel
     type: RGB565
+    on_download_started:
+      then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Starting Timbers opponent logo download: %s", id(timbers_opponent_logo).state.c_str());'
+    on_error:
+      then:
+        - lambda: |-
+            ESP_LOGE("opponent_logo", "Timbers opponent logo download/decode failed: %s", id(timbers_opponent_logo).state.c_str());
+            if (!id(timbers_opponent_logo_ready)) {
+              id(timbers_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "Portland Timbers") id(update_displayed_values).execute();
     on_download_finished:
       then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Timbers opponent logo loaded: %s", id(timbers_opponent_logo).state.c_str());'
         - lambda: "if (!id(timbers_opponent_logo_ready)) {\n  id(timbers_opponent_logo_ready)\
             \ = true;\n  id(logos_boot_refresh_completed_count) += 1;\n  if (id(logos_boot_refresh_pending_count)\
             \ > 0) {\n    id(logos_boot_refresh_pending_count) -= 1;\n  }\n  if (id(logos_boot_refresh_pending_count)\
@@ -413,8 +485,26 @@ image:
     resize: 50x50
     transparency: alpha_channel
     type: RGB565
+    on_download_started:
+      then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Starting Hurricanes opponent logo download: %s", id(hurricanes_opponent_logo).state.c_str());'
+    on_error:
+      then:
+        - lambda: |-
+            ESP_LOGE("opponent_logo", "Hurricanes opponent logo download/decode failed: %s", id(hurricanes_opponent_logo).state.c_str());
+            if (!id(hurricanes_opponent_logo_ready)) {
+              id(hurricanes_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "Carolina Hurricanes") id(update_displayed_values).execute();
     on_download_finished:
       then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Hurricanes opponent logo loaded: %s", id(hurricanes_opponent_logo).state.c_str());'
         - lambda: "if (!id(hurricanes_opponent_logo_ready)) {\n  id(hurricanes_opponent_logo_ready)\
             \ = true;\n  id(logos_boot_refresh_completed_count) += 1;\n  if (id(logos_boot_refresh_pending_count)\
             \ > 0) {\n    id(logos_boot_refresh_pending_count) -= 1;\n  }\n  if (id(logos_boot_refresh_pending_count)\
@@ -428,8 +518,26 @@ image:
     resize: 50x50
     transparency: alpha_channel
     type: RGB565
+    on_download_started:
+      then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Starting Rangers opponent logo download: %s", id(rangers_opponent_logo).state.c_str());'
+    on_error:
+      then:
+        - lambda: |-
+            ESP_LOGE("opponent_logo", "Rangers opponent logo download/decode failed: %s", id(rangers_opponent_logo).state.c_str());
+            if (!id(rangers_opponent_logo_ready)) {
+              id(rangers_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "New York Rangers") id(update_displayed_values).execute();
     on_download_finished:
       then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Rangers opponent logo loaded: %s", id(rangers_opponent_logo).state.c_str());'
         - lambda: "if (!id(rangers_opponent_logo_ready)) {\n  id(rangers_opponent_logo_ready)\
             \ = true;\n  id(logos_boot_refresh_completed_count) += 1;\n  if (id(logos_boot_refresh_pending_count)\
             \ > 0) {\n    id(logos_boot_refresh_pending_count) -= 1;\n  }\n  if (id(logos_boot_refresh_pending_count)\
@@ -443,8 +551,26 @@ image:
     resize: 50x50
     transparency: alpha_channel
     type: RGB565
+    on_download_started:
+      then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Starting Avalanche opponent logo download: %s", id(avalanche_opponent_logo).state.c_str());'
+    on_error:
+      then:
+        - lambda: |-
+            ESP_LOGE("opponent_logo", "Avalanche opponent logo download/decode failed: %s", id(avalanche_opponent_logo).state.c_str());
+            if (!id(avalanche_opponent_logo_ready)) {
+              id(avalanche_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "Colorado Avalanche") id(update_displayed_values).execute();
     on_download_finished:
       then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Avalanche opponent logo loaded: %s", id(avalanche_opponent_logo).state.c_str());'
         - lambda: "if (!id(avalanche_opponent_logo_ready)) {\n  id(avalanche_opponent_logo_ready)\
             \ = true;\n  id(logos_boot_refresh_completed_count) += 1;\n  if (id(logos_boot_refresh_pending_count)\
             \ > 0) {\n    id(logos_boot_refresh_pending_count) -= 1;\n  }\n  if (id(logos_boot_refresh_pending_count)\
@@ -458,8 +584,26 @@ image:
     resize: 50x50
     transparency: alpha_channel
     type: RGB565
+    on_download_started:
+      then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Starting Canadiens opponent logo download: %s", id(canadiens_opponent_logo).state.c_str());'
+    on_error:
+      then:
+        - lambda: |-
+            ESP_LOGE("opponent_logo", "Canadiens opponent logo download/decode failed: %s", id(canadiens_opponent_logo).state.c_str());
+            if (!id(canadiens_opponent_logo_ready)) {
+              id(canadiens_opponent_logo_ready) = true;
+              id(logos_boot_refresh_completed_count) += 1;
+              if (id(logos_boot_refresh_pending_count) > 0) id(logos_boot_refresh_pending_count) -= 1;
+              if (id(logos_boot_refresh_pending_count) == 0) {
+                id(logos_boot_refresh_in_progress) = false;
+                id(update_displayed_values).execute();
+              }
+            }
+            if (id(displayed_team) == "Montreal Canadiens") id(update_displayed_values).execute();
     on_download_finished:
       then:
+        - lambda: 'ESP_LOGI("opponent_logo", "Canadiens opponent logo loaded: %s", id(canadiens_opponent_logo).state.c_str());'
         - lambda: "if (!id(canadiens_opponent_logo_ready)) {\n  id(canadiens_opponent_logo_ready)\
             \ = true;\n  id(logos_boot_refresh_completed_count) += 1;\n  if (id(logos_boot_refresh_pending_count)\
             \ > 0) {\n    id(logos_boot_refresh_pending_count) -= 1;\n  }\n  if (id(logos_boot_refresh_pending_count)\
@@ -510,7 +654,6 @@ text_sensor:
               - online_image.set_url:
                   id: timbers_opponent_logo_image
                   url: !lambda 'return x;'
-              - component.update: timbers_opponent_logo_image
 
   - platform: homeassistant
     id: timbers_team_colors
@@ -591,7 +734,6 @@ text_sensor:
               - online_image.set_url:
                   id: hurricanes_opponent_logo_image
                   url: !lambda 'return x;'
-              - component.update: hurricanes_opponent_logo_image
 
   - platform: homeassistant
     id: hurricanes_team_colors
@@ -672,7 +814,6 @@ text_sensor:
               - online_image.set_url:
                   id: rangers_opponent_logo_image
                   url: !lambda 'return x;'
-              - component.update: rangers_opponent_logo_image
 
   - platform: homeassistant
     id: rangers_team_colors
@@ -753,7 +894,6 @@ text_sensor:
               - online_image.set_url:
                   id: avalanche_opponent_logo_image
                   url: !lambda 'return x;'
-              - component.update: avalanche_opponent_logo_image
 
   - platform: homeassistant
     id: avalanche_team_colors
@@ -834,7 +974,6 @@ text_sensor:
               - online_image.set_url:
                   id: canadiens_opponent_logo_image
                   url: !lambda 'return x;'
-              - component.update: canadiens_opponent_logo_image
 
   - platform: homeassistant
     id: canadiens_team_colors
@@ -913,7 +1052,6 @@ text_sensor:
               - online_image.set_url:
                   id: sharks_opponent_logo_image
                   url: !lambda 'return x;'
-              - component.update: sharks_opponent_logo_image
 
   - platform: homeassistant
     id: sharks_team_colors
@@ -993,7 +1131,6 @@ text_sensor:
               - online_image.set_url:
                   id: canucks_opponent_logo_image
                   url: !lambda 'return x;'
-              - component.update: canucks_opponent_logo_image
 
   - platform: homeassistant
     id: canucks_team_colors
@@ -1073,7 +1210,6 @@ text_sensor:
               - online_image.set_url:
                   id: penguins_opponent_logo_image
                   url: !lambda 'return x;'
-              - component.update: penguins_opponent_logo_image
 
   - platform: homeassistant
     id: penguins_team_colors
@@ -1232,7 +1368,6 @@ script:
     then:
       - lambda: |-
           const bool force_refresh = id(logos_refresh_force);
-          id(logos_refresh_force) = false;
           id(logos_boot_refresh_in_progress) = true;
           id(logos_boot_refresh_pending_count) = 0;
           id(logos_boot_refresh_completed_count) = 0;
@@ -1304,7 +1439,6 @@ script:
             - online_image.set_url:
                 id: timbers_opponent_logo_image
                 url: !lambda 'return id(timbers_opponent_logo).state;'
-            - component.update: timbers_opponent_logo_image
 
       - if:
           condition:
@@ -1315,7 +1449,6 @@ script:
             - online_image.set_url:
                 id: hurricanes_opponent_logo_image
                 url: !lambda 'return id(hurricanes_opponent_logo).state;'
-            - component.update: hurricanes_opponent_logo_image
 
       - if:
           condition:
@@ -1326,7 +1459,6 @@ script:
             - online_image.set_url:
                 id: rangers_opponent_logo_image
                 url: !lambda 'return id(rangers_opponent_logo).state;'
-            - component.update: rangers_opponent_logo_image
 
       - if:
           condition:
@@ -1337,7 +1469,6 @@ script:
             - online_image.set_url:
                 id: avalanche_opponent_logo_image
                 url: !lambda 'return id(avalanche_opponent_logo).state;'
-            - component.update: avalanche_opponent_logo_image
 
       - if:
           condition:
@@ -1348,7 +1479,6 @@ script:
             - online_image.set_url:
                 id: canadiens_opponent_logo_image
                 url: !lambda 'return id(canadiens_opponent_logo).state;'
-            - component.update: canadiens_opponent_logo_image
 
       - if:
           condition:
@@ -1359,7 +1489,6 @@ script:
             - online_image.set_url:
                 id: sharks_opponent_logo_image
                 url: !lambda 'return id(sharks_opponent_logo).state;'
-            - component.update: sharks_opponent_logo_image
 
       - if:
           condition:
@@ -1370,7 +1499,6 @@ script:
             - online_image.set_url:
                 id: canucks_opponent_logo_image
                 url: !lambda 'return id(canucks_opponent_logo).state;'
-            - component.update: canucks_opponent_logo_image
 
       - if:
           condition:
@@ -1381,7 +1509,9 @@ script:
             - online_image.set_url:
                 id: penguins_opponent_logo_image
                 url: !lambda 'return id(penguins_opponent_logo).state;'
-            - component.update: penguins_opponent_logo_image
+
+      - lambda: |-
+          id(logos_refresh_force) = false;
 
       - if:
           condition:
@@ -1949,6 +2079,7 @@ script:
 
           
           // Draw preloaded team logos and per-team opponent online logos.
+          ESP_LOGD("logo_render", "Drawing opponent logo for %s: %s", id(displayed_team).c_str(), id(displayed_opponent_logo).c_str());
           if (id(displayed_team) == "Portland Timbers") {
             id(led_panel_display).image(0, 0, id(timbers_logo_image));
             id(led_panel_display).image(id(led_panel_display).get_width() - 50, 0, id(timbers_opponent_logo_image));
