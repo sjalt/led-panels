@@ -1273,10 +1273,15 @@ text_sensor:
     icon: "mdi:format-list-bulleted"
 
   - platform: template
+    name: "Opponent Image Load Status"
+    id: opponent_image_load_status
+    icon: "mdi:image-check-outline"
+
+  - platform: template
     name: "Debug Raw Game States"
     id: debug_raw_game_states
     icon: "mdi:bug-outline"
-    update_interval: 1m
+    update_interval: 60s
     lambda: |-
       return {
         "sel=" + id(selected_team) +
@@ -1326,6 +1331,26 @@ select:
 
 
 button:
+  - platform: template
+    name: "Check Opponent Images"
+    id: check_opponent_images_button
+    icon: "mdi:image-search-outline"
+    on_press:
+      then:
+        - lambda: |-
+            std::string status =
+              std::string("Timbers=") + (id(timbers_opponent_logo_image).is_loaded() ? "loaded" : "missing") +
+              ", Hurricanes=" + (id(hurricanes_opponent_logo_image).is_loaded() ? "loaded" : "missing") +
+              ", Rangers=" + (id(rangers_opponent_logo_image).is_loaded() ? "loaded" : "missing") +
+              ", Avalanche=" + (id(avalanche_opponent_logo_image).is_loaded() ? "loaded" : "missing") +
+              ", Canadiens=" + (id(canadiens_opponent_logo_image).is_loaded() ? "loaded" : "missing") +
+              ", Sharks=" + (id(sharks_opponent_logo_image).is_loaded() ? "loaded" : "missing") +
+              ", Canucks=" + (id(canucks_opponent_logo_image).is_loaded() ? "loaded" : "missing") +
+              ", Penguins=" + (id(penguins_opponent_logo_image).is_loaded() ? "loaded" : "missing");
+            id(opponent_image_load_status).publish_state(status);
+            ESP_LOGI("logo_status", "%s", status.c_str());
+            ESP_LOGI("logo_status", "Selected %s opponent URL: %s", id(displayed_team).c_str(), id(displayed_opponent_logo).c_str());
+
   - platform: template
     name: "Update Display"
     id: update_display_button
